@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BONGO TAMU</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0c0e14; color: #f5f7fb; min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: #141822; padding: 14px 18px; border-bottom: 1px solid #252b3b; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand { font-size: 1.25rem; font-weight: 800; letter-spacing: 1px; color: #ff3b5c; }
+    main { flex: 1; max-width: 1020px; width: 100%; margin: 0 auto; padding: 18px; }
+    button { cursor: pointer; border: none; border-radius: 8px; padding: 9px 14px; font-weight: 600; background: #23293a; color: #fff; }
+    button:hover { opacity: 0.92; }
+    button.primary { background: #ff3b5c; }
+    button.ok { background: #16a34a; }
+    button.danger { background: #dc2626; }
+    input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #2c3448; background: #0c0e14; color: #fff; margin-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
+    .card, .panel { background: #141822; border: 1px solid #252b3b; border-radius: 12px; padding: 16px; }
+    .panel { margin-top: 20px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; margin-bottom: 8px; }
+    .vip { background: rgba(255, 193, 7, 0.18); color: #facc15; }
+    .free { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    video { width: 100%; border-radius: 8px; background: #000; max-height: 185px; margin: 8px 0; }
+    .gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 14px 0; }
+    .gauge { background: #0c0e14; border: 1px solid #252b3b; border-radius: 12px; padding: 14px; text-align: center; }
+    .gauge-val { font-size: 1.5rem; font-weight: 800; color: #ff3b5c; margin-top: 6px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #202636; flex-wrap: wrap; }
+    .bar-wrap { width: 100%; height: 8px; background: #23293a; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+    .bar { height: 100%; background: #ff3b5c; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #141822; border: 1px solid #2c3448; border-radius: 14px; max-width: 430px; width: 100%; padding: 20px; }
+    footer { background: #141822; border-top: 1px solid #252b3b; padding: 16px; text-align: center; color: #9aa4b8; font-size: 0.9rem; }
+    footer .foot-link { color: #f5f7fb; font-weight: 700; cursor: pointer; }
+    .muted { color: #9aa4b8; font-size: 0.86rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">BONGO TAMU</div>
+    <div id="topStatus" class="muted">Mtazamaji</div>
+  </header>
+
+  <main>
+    <h2>Video</h2>
+    <p class="muted">Kionjo cha sekunde 5 kwa video za VIP kabla ya malipo ya Stanypaw Pay.</p>
+    <div class="grid" id="videosList"></div>
+
+    <!-- SEHEMU YA OWNER NA ADMIN PEKEE -->
+    <section class="panel hidden" id="staffArea">
+      <div class="row">
+        <h3 id="staffHeading">Dashibodi</h3>
+        <button onclick="logout()">Toka</button>
+      </div>
+
+      <!-- Maduara Mawili ya Owner -->
+      <div class="gauges hidden" id="ownerGauges">
+        <div class="gauge">
+          <div class="muted">Ma-Admins Waliothibitishwa</div>
+          <div class="gauge-val" id="gaugeAdmins">0</div>
+        </div>
+        <div class="gauge">
+          <div class="muted">Jumla ya Mauzo ya VIP</div>
+          <div class="gauge-val" id="gaugeEarnings">TSh 0</div>
+        </div>
+      </div>
+
+      <!-- Admin Sales Leaderboard (Owner & Admins Pekee) -->
+      <div class="panel" id="leaderboardArea">
+        <h3>Admin Sales Leaderboard</h3>
+        <p class="muted">Mpangilio wa ma-admins kulingana na wingi wa video za VIP walizouza.</p>
+        <div id="leaderboardRows" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- Ongeza Video -->
+      <div class="panel">
+        <h3>Ongeza Video</h3>
+        <input id="vTitle" placeholder="Kichwa cha video" />
+        <input id="vUrl" placeholder="Link ya video (.mp4)" />
+        <select id="vKind" onchange="togglePrice()">
+          <option value="free">Bure</option>
+          <option value="vip">VIP</option>
+        </select>
+        <input id="vPrice" type="number" placeholder="Bei (TSh)" class="hidden" />
+        <button class="primary" onclick="saveVideo()">Hifadhi Video</button>
+      </div>
+
+      <!-- Udhibiti wa Owner -->
+      <div class="panel hidden" id="ownerManage">
+        <h3>Ma-Admins</h3>
+        <div id="adminsRows"></div>
+
+        <h3 style="margin-top:16px;">Tuma Ujumbe</h3>
+        <input id="msgText" placeholder="Andika ujumbe..." />
+        <button class="ok" onclick="sendMsg()">Tuma</button>
+        <div id="msgRows" style="margin-top:10px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal ya Stanypaw Pay -->
+  <div class="modal-bg" id="payModal">
+    <div class="modal">
+      <h3>Stanypaw Pay</h3>
+      <p class="muted" id="payDesc" style="margin:8px 0 12px;"></p>
+      <input id="payPhone" placeholder="Namba ya simu (mfano 07XXXXXXXX)" />
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="primary" onclick="finishPayment(false)">Lipa Stanypaw Pay</button>
+        <button class="ok" onclick="finishPayment(true)">Test Unlock</button>
+        <button onclick="closePay()">Funga</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal ya Auth -->
+  <div class="modal-bg" id="authModal">
+    <div class="modal" id="authBox"></div>
+  </div>
+
+  <footer>
+    <span class="foot-link" onclick="openOwnerAuth()">2026</span> · BONGO TAMU ·
+    <span class="foot-link" onclick="openAdminAuth()">All Rights Reserved.</span>
+  </footer>
+
+  <script>
+    const API = '';
+    let state = {
+      admins: [],
+      videos: [],
+      messages: [],
+      session: null, // { role: 'owner' | 'admin', adminId?: number }
+      unlocked: new Set(),
+      activePayVid: null
+    };
+    let timer = null;
+
+    async function refreshFromDB() {
+      const [aRes, vRes, mRes] = await Promise.all([
+        fetch(`${API}/api/users`),
+        fetch(`${API}/api/videos`),
+        fetch(`${API}/api/broadcasts`)
+      ]);
+      state.admins = aRes.ok ? await aRes.json() : [];
+      state.videos = vRes.ok ? await vRes.json() : [];
+      state.messages = mRes.ok ? await mRes.json() : [];
+      render();
+    }
+
+    function fmt(n) {
+      return `TSh ${Number(n || 0).toLocaleString('en-US')}`;
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function render() {
+      const top = document.getElementById('topStatus');
+      if (!state.session) {
+        top.innerHTML = `<span class="muted">Mtazamaji</span>`;
+      } else if (state.session.role === 'owner') {
+        top.innerHTML = `<span class="badge vip" style="margin:0;">OWNER</span> <button onclick="logout()">Toka</button>`;
+      } else {
+        const adm = state.admins.find(a => a.id === state.session.adminId);
+        top.innerHTML = `<span class="badge free" style="margin:0;">ADMIN: ${esc(adm ? adm.name : '')}</span> <button onclick="logout()">Toka</button>`;
+      }
+
+      renderVideos();
+      renderStaff();
+    }
+
+    function renderVideos() {
+      const box = document.getElementById('videosList');
+      if (!state.videos.length) {
+        box.innerHTML = `<div class="card"><p class="muted">Hakuna video zilizowekwa bado.</p></div>`;
+        return;
+      }
+      box.innerHTML = state.videos.map(v => {
+        const open = !v.is_vip || state.unlocked.has(v.id);
+        return `
+          <div class="card">
+            <span class="badge ${v.is_vip ? 'vip' : 'free'}">${v.is_vip ? `VIP · ${fmt(v.price_tsh)}` : 'BURE'}</span>
+            <h4>${esc(v.title)}</h4>
+            <p class="muted">Na: ${esc(v.admin_name || 'Admin')}</p>
+            <video id="player-${v.id}" src="${esc(v.video_url)}" controls playsinline
+              onplay="startPreview(${v.id}, ${Boolean(v.is_vip)}, ${Number(v.price_tsh || 0)}, '${esc(v.title).replace(/'/g, "\\'")}')"></video>
+            <div id="note-${v.id}" class="muted"></div>
+            <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+              ${v.is_vip && !open ? `<button class="primary" onclick="openPay(${v.id}, '${esc(v.title).replace(/'/g, "\\'")}', ${Number(v.price_tsh || 0)})">Fungua VIP</button>` : ''}
+              ${state.session ? `<button class="danger" onclick="delVideo(${v.id})">Futa Video</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function startPreview(id, isVip, price, title) {
+      if (!isVip || state.unlocked.has(id)) return;
+      clearInterval(timer);
+      let sec = 5;
+      const note = document.getElementById(`note-${id}`);
+      const vid = document.getElementById(`player-${id}`);
+      if (note) note.textContent = `Kionjo: ${sec}s`;
+
+      timer = setInterval(() => {
+        sec -= 1;
+        if (sec > 0) {
+          if (note) note.textContent = `Kionjo: ${sec}s`;
+        } else {
+          clearInterval(timer);
+          if (vid) vid.pause();
+          if (note) note.textContent = 'Kionjo kimeisha.';
+          openPay(id, title, price);
+        }
+      }, 1000);
+    }
+
+    function openPay(id, title, price) {
+      state.activePayVid = id;
+      document.getElementById('payDesc').textContent = `"${title}" — ${fmt(price)} (Stanypaw Pay)`;
+      document.getElementById('payModal').classList.add('open');
+    }
+
+    function closePay() {
+      state.activePayVid = null;
+      document.getElementById('payModal').classList.remove('open');
+    }
+
+    async function finishPayment(isTest) {
+      if (!state.activePayVid) return;
+      const phone = document.getElementById('payPhone').value.trim();
+      if (!isTest && !phone) {
+        alert('Weka namba ya simu.');
+        return;
+      }
+
+      const res = await fetch(`${API}/api/videos/${state.activePayVid}/sale`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, test: isTest })
+      });
+
+      if (!res.ok) {
+        alert('Imeshindwa kuthibitisha malipo.');
+        return;
+      }
+
+      state.unlocked.add(state.activePayVid);
+      document.getElementById('payPhone').value = '';
+      closePay();
+      await refreshFromDB();
+      alert('Imefunguliwa!');
+    }
+
+    function renderStaff() {
+      const area = document.getElementById('staffArea');
+      if (!state.session) {
+        area.classList.add('hidden');
+        return;
+      }
+      area.classList.remove('hidden');
+
+      const isOwner = state.session.role === 'owner';
+      document.getElementById('staffHeading').textContent = isOwner ? 'Owner Dashboard' : 'Admin Studio';
+      document.getElementById('ownerGauges').classList.toggle('hidden', !isOwner);
+      document.getElementById('ownerManage').classList.toggle('hidden', !isOwner);
+
+      // Leaderboard kwa Owner na Admins pekee
+      const ranked = [...state.admins]
+        .filter(a => a.status === 'approved')
+        .sort((a, b) => Number(b.sales_count || 0) - Number(a.sales_count || 0));
+      const topSales = Math.max(...ranked.map(x => Number(x.sales_count || 0)), 1);
+
+      document.getElementById('leaderboardRows').innerHTML = ranked.length
+        ? ranked.map((a, i) => {
+            const pct = Math.round((Number(a.sales_count || 0) / topSales) * 100);
+            return `
+              <div style="margin-bottom:10px;">
+                <div class="row" style="border:none; padding:2px 0;">
+                  <strong>#${i + 1} ${esc(a.name)}</strong>
+                  <span>${Number(a.sales_count || 0)} mauzo · ${fmt(a.earnings_tsh)}</span>
+                </div>
+                <div class="bar-wrap"><div class="bar" style="width:${pct}%;"></div></div>
+              </div>
+            `;
+          }).join('')
+        : `<p class="muted">Hakuna ma-admin waliothibitishwa bado.</p>`;
+
+      if (isOwner) {
+        const approvedCount = state.admins.filter(a => a.status === 'approved').length;
+        const totalEarnings = state.admins.reduce((s, a) => s + Number(a.earnings_tsh || 0), 0);
+        document.getElementById('gaugeAdmins').textContent = approvedCount;
+        document.getElementById('gaugeEarnings').textContent = fmt(totalEarnings);
+
+        document.getElementById('adminsRows').innerHTML = state.admins.length
+          ? state.admins.map(a => `
+              <div class="row">
+                <div>
+                  <strong>${esc(a.name)}</strong> (${esc(a.email)})<br/>
+                  <span class="muted">Hali: ${a.status} · Mauzo: ${a.sales_count || 0} · ${fmt(a.earnings_tsh)}</span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  ${a.status !== 'approved' ? `<button class="ok" onclick="approve(${a.id})">Thibitisha</button>` : ''}
+                  <button class="danger" onclick="delAdmin(${a.id})">Futa User</button>
+                </div>
+              </div>
+            `).join('')
+          : `<p class="muted">Hakuna ma-admin waliosajiliwa kwenye database bado.</p>`;
+
+        document.getElementById('msgRows').innerHTML = state.messages.map(m => `
+          <div class="row"><span class="muted">${esc(m.message)}</span></div>
+        `).join('');
+      }
+    }
+
+    function togglePrice() {
+      document.getElementById('vPrice').classList.toggle('hidden', document.getElementById('vKind').value !== 'vip');
+    }
+
+    async function saveVideo() {
+      const title = document.getElementById('vTitle').value.trim();
+      const video_url = document.getElementById('vUrl').value.trim();
+      const is_vip = document.getElementById('vKind').value === 'vip';
+      const price_tsh = is_vip ? Number(document.getElementById('vPrice').value || 0) : 0;
+      if (!title || !video_url) return alert('Weka kichwa na link ya video.');
+
+      let admin_id = null;
+      let admin_name = 'Owner';
+      if (state.session && state.session.role === 'admin') {
+        const adm = state.admins.find(a => a.id === state.session.adminId);
+        admin_id = adm ? adm.id : null;
+        admin_name = adm ? adm.name : 'Admin';
+      }
+
+      const res = await fetch(`${API}/api/videos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, video_url, is_vip, price_tsh, admin_id, admin_name })
+      });
+
+      if (!res.ok) return alert('Imeshindwa kuhifadhi video kwenye database.');
+
+      document.getElementById('vTitle').value = '';
+      document.getElementById('vUrl').value = '';
+      document.getElementById('vPrice').value = '';
+      await refreshFromDB();
+    }
+
+    async function delVideo(id) {
+      const res = await fetch(`${API}/api/videos/${id}`, { method: 'DELETE' });
+      if (!res.ok) return alert('Imeshindwa kufuta video.');
+      await refreshFromDB();
+    }
+
+    async function approve(id) {
+      const res = await fetch(`${API}/api/users/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'approved' })
+      });
+      if (!res.ok) return alert('Imeshindwa kuthibitisha admin.');
+      await refreshFromDB();
+    }
+
+    async function delAdmin(id) {
+      const res = await fetch(`${API}/api/users/${id}`, { method: 'DELETE' });
+      if (!res.ok) return alert('Imeshindwa kufuta user.');
+      if (state.session && state.session.role === 'admin' && state.session.adminId === id) {
+        state.session = null;
+      }
+      await refreshFromDB();
+    }
+
+    async function sendMsg() {
+      const message = document.getElementById('msgText').value.trim();
+      if (!message) return;
+      const res = await fetch(`${API}/api/broadcasts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message })
+      });
+      if (res.ok) {
+        document.getElementById('msgText').value = '';
+        await refreshFromDB();
+      }
+    }
+
+    function openOwnerAuth() {
+      document.getElementById('authBox').innerHTML = `
+        <h3>Owner Login</h3>
+        <input id="oPass" type="password" placeholder="Nenosiri" style="margin-top:10px;" />
+        <div style="display:flex; gap:8px;">
+          <button class="primary" onclick="doOwnerLogin()">Ingia</button>
+          <button onclick="closeAuth()">Funga</button>
+        </div>
+      `;
+      document.getElementById('authModal').classList.add('open');
+    }
+
+    async function doOwnerLogin() {
+      if (document.getElementById('oPass').value !== '2005') return alert('Nenosiri si sahihi.');
+      state.session = { role: 'owner' };
+      closeAuth();
+      await refreshFromDB();
+    }
+
+    function openAdminAuth() {
+      document.getElementById('authBox').innerHTML = `
+        <h3>Admin</h3>
+        <input id="aEmail" placeholder="Email ya kuingia" style="margin-top:10px;" />
+        <button class="primary" onclick="doAdminLogin()">Ingia</button>
+        <hr style="border-color:#252b3b; margin:14px 0;" />
+        <h4>Sajili Admin</h4>
+        <input id="rName" placeholder="Jina" style="margin-top:8px;" />
+        <input id="rEmail" placeholder="Email" />
+        <input id="rPhone" placeholder="WhatsApp" />
+        <div style="display:flex; gap:8px;">
+          <button class="ok" onclick="doAdminReg()">Sajili</button>
+          <button onclick="closeAuth()">Funga</button>
+        </div>
+      `;
+      document.getElementById('authModal').classList.add('open');
+    }
+
+    async function doAdminLogin() {
+      await refreshFromDB();
+      const em = document.getElementById('aEmail').value.trim().toLowerCase();
+      const found = state.admins.find(a => a.email.toLowerCase() === em);
+      if (!found) return alert('Haijapatikana.');
+      if (found.status !== 'approved') return alert('Inasubiri idhini ya Owner.');
+      state.session = { role: 'admin', adminId: found.id };
+      closeAuth();
+      render();
+    }
+
+    async function doAdminReg() {
+      const name = document.getElementById('rName').value.trim();
+      const email = document.getElementById('rEmail').value.trim().toLowerCase();
+      const whatsapp = document.getElementById('rPhone').value.trim();
+      if (!name || !email) return alert('Jaza jina na email.');
+
+      const res = await fetch(`${API}/api/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, whatsapp, status: 'pending' })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Imeshindwa kusajili.');
+
+      closeAuth();
+      await refreshFromDB();
+      alert('Imetumwa. Subiri Owner akuthibitishe.');
+    }
+
+    function closeAuth() {
+      document.getElementById('authModal').classList.remove('open');
+    }
+
+    function logout() {
+      state.session = null;
+      render();
+    }
+
+    refreshFromDB();
+  </script>
+</body>
+</html>
